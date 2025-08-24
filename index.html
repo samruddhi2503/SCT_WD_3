@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Quiz Game</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f4f4f4; padding: 20px; }
+    .quiz-container { background: #fff; padding: 20px; border-radius: 8px; max-width: 600px; margin: auto; }
+    .question { margin-bottom: 20px; }
+    button { padding: 10px 15px; margin-top: 10px; cursor: pointer; }
+    #score { font-weight: bold; margin-top: 20px; }
+  </style>
+</head>
+<body>
+  <div class="quiz-container">
+    <h2>Quiz Game</h2>
+    <form id="quizForm"></form>
+    <button type="button" onclick="submitQuiz()">Submit</button>
+    <p id="score"></p>
+  </div>
+
+  <script>
+    async function loadQuestions() {
+      const res = await fetch("http://localhost:3000/questions");
+      const questions = await res.json();
+      const quizForm = document.getElementById("quizForm");
+
+      questions.forEach((q, idx) => {
+        const div = document.createElement("div");
+        div.className = "question";
+        div.innerHTML = `<p>${idx + 1}. ${q.question}</p>`;
+
+        if (q.type === "single") {
+          q.options.forEach(opt => {
+            div.innerHTML += `<label>
+              <input type="radio" name="q${idx}" value="${opt}"> ${opt}
+            </label><br>`;
+          });
+        } else if (q.type === "fillup") {
+          div.innerHTML += `<input type="text" name="q${idx}">`;
+        }
+
+        quizForm.appendChild(div);
+      });
+    }
+
+    async function submitQuiz() {
+      const formData = new FormData(document.getElementById("quizForm"));
+      const answers = [];
+
+      for (let [key, value] of formData.entries()) {
+        const idx = parseInt(key.substring(1));
+        if (!answers[idx]) answers[idx] = [];
+        answers[idx].push(value);
+      }
+
+      const res = await fetch("http://localhost:3000/submit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(answers)
+      });
+
+      const result = await res.json();
+      document.getElementById("score").textContent = `Your Score: ${result.score}`;
+    }
+
+    loadQuestions();
+  </script>
+</body>
+</html>

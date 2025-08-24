@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quiz Game</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f6f8;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+    }
+    .quiz-container {
+      background: white;
+      width: 400px;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+    h2 {
+      font-size: 20px;
+      margin-bottom: 15px;
+    }
+    .options {
+      margin-bottom: 20px;
+    }
+    .options label {
+      display: block;
+      margin-bottom: 8px;
+      padding: 8px;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .options input {
+      margin-right: 8px;
+    }
+    .options label:hover {
+      background: #f0f0f0;
+    }
+    button {
+      background: #007bff;
+      color: white;
+      border: none;
+      padding: 10px 15px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #0056b3;
+    }
+    .result {
+      text-align: center;
+      font-size: 18px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <div class="quiz-container">
+    <h2 id="question">Question will appear here</h2>
+    <div class="options" id="options"></div>
+    <button id="nextBtn">Next</button>
+    <div class="result" id="result"></div>
+  </div>
+
+  <script>
+    // For now: Hardcoded questions (later can come from Express API)
+    const quiz = [
+      {
+        type: "single",
+        question: "Which language is used for Android development?",
+        options: ["Python", "Java", "C++", "Ruby"],
+        answer: 1
+      },
+      {
+        type: "multi",
+        question: "Select all OOP concepts:",
+        options: ["Encapsulation", "Polymorphism", "Recursion", "Inheritance"],
+        answer: [0, 1, 3]
+      },
+      {
+        type: "fill",
+        question: "In OOP, the process of wrapping data and methods into a single unit is called ____.",
+        answer: "Encapsulation"
+      }
+    ];
+
+    let current = 0;
+    let score = 0;
+
+    const qEl = document.getElementById("question");
+    const optEl = document.getElementById("options");
+    const nextBtn = document.getElementById("nextBtn");
+    const resultEl = document.getElementById("result");
+
+    function loadQuestion() {
+      const q = quiz[current];
+      qEl.textContent = q.question;
+      optEl.innerHTML = "";
+
+      if (q.type === "single") {
+        q.options.forEach((opt, i) => {
+          optEl.innerHTML += `
+            <label>
+              <input type="radio" name="option" value="${i}"> ${opt}
+            </label>`;
+        });
+      } else if (q.type === "multi") {
+        q.options.forEach((opt, i) => {
+          optEl.innerHTML += `
+            <label>
+              <input type="checkbox" value="${i}"> ${opt}
+            </label>`;
+        });
+      } else if (q.type === "fill") {
+        optEl.innerHTML = `<input type="text" id="fillInput" placeholder="Type your answer here" style="width:100%;padding:8px;">`;
+      }
+    }
+
+    function checkAnswer() {
+      const q = quiz[current];
+      let isCorrect = false;
+
+      if (q.type === "single") {
+        const selected = document.querySelector("input[name='option']:checked");
+        if (selected && parseInt(selected.value) === q.answer) {
+          isCorrect = true;
+        }
+      } else if (q.type === "multi") {
+        const selected = Array.from(document.querySelectorAll("input[type='checkbox']:checked")).map(el => parseInt(el.value));
+        isCorrect = JSON.stringify(selected.sort()) === JSON.stringify(q.answer.sort());
+      } else if (q.type === "fill") {
+        const input = document.getElementById("fillInput").value.trim();
+        if (input.toLowerCase() === q.answer.toLowerCase()) {
+          isCorrect = true;
+        }
+      }
+
+      if (isCorrect) score += 10;
+    }
+
+    nextBtn.addEventListener("click", () => {
+      checkAnswer();
+      current++;
+      if (current < quiz.length) {
+        loadQuestion();
+      } else {
+        qEl.style.display = "none";
+        optEl.style.display = "none";
+        nextBtn.style.display = "none";
+        resultEl.textContent = `Quiz Over! Your score is ${score} / ${quiz.length * 10}`;
+      }
+    });
+
+    // Load first question
+    loadQuestion();
+  </script>
+</body>
+</html>
